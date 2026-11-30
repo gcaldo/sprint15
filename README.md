@@ -25,4 +25,5 @@ Designed helpers live in `src/rusty_bargain.py` (HtDP templates from the project
 
 ## Status notes
 
-- PostalCode keep/drop and extreme-value policy (Power, RegistrationYear) are **decision-gated** — confirm before treating the comparison table as final.
+- **PostalCode: dropped** (locked). **Price == 0 rows: removed** (locked).
+- Power policy and RegistrationYear bounds are still open — treat the comparison table as preliminary until those are locked.

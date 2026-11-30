@@ -76,14 +76,28 @@ ALWAYS_DROP = [
     "RegistrationMonth",
 ]
 
-# PENDING ALDO: PostalCode keep-as-categorical vs drop.
-# Exploration recommendation: DROP (8143 uniques; top-50 codes cover ~3.9% of rows).
-# Set True only after Aldo locks "keep".
-KEEP_POSTAL_CODE = False  # pending Aldo confirmation
+# LOCKED (Aldo, 2026-11-29): DROP PostalCode.
+# 8,143 distinct codes; the 50 most common cover only ~3.9% of rows, and 147
+# codes appear once. PostalCode is the profile owner's location, not a vehicle
+# attribute. Keeping it as a categorical would add thousands of sparse one-hot
+# columns with almost no concentrated signal. drop_non_vehicle therefore omits it.
+KEEP_POSTAL_CODE = False
 
-# PENDING ALDO: extreme-value policy for Power / RegistrationYear (and Price if desired).
-# Options documented in the notebook §2.6; no rows are filtered here until locked.
-EXTREME_VALUE_POLICY = "pending"  # "cap" | "remove" | "leave" | "pending"
+# LOCKED (Aldo, 2026-11-29): remove rows with Price == 0
+# (~3.04%, 10,772 listings). A zero is not a usable market quote.
+DROP_ZERO_PRICE = True
+
+# OPEN — Power policy is NOT locked.
+# Zeros are ~11.35% of rows. Median-by-VehicleType imputation is viable
+# (every zero and every Power>500 maps to a type median, including "unknown"),
+# but it does not help LightGBM versus leaving zeros, and it only helps
+# Linear Regression after RegistrationYear extremes are also removed.
+# Do not apply impute / cap / remove until Aldo replies.
+POWER_POLICY = "pending"  # "leave" | "impute_median_by_vehicle_type" | "cap" | "remove"
+
+# OPEN — RegistrationYear. Recommendation (not locked): remove years outside
+# [1960, 2016]. Those extremes, not Power, are what make Linear Regression explode.
+REGISTRATION_YEAR_POLICY = "pending"
 
 
 @dataclass
@@ -203,12 +217,22 @@ def drop_non_vehicle(df: AgedFilledData) -> VehicleOnlyData:
     # and the definition of VehicleOnlyData
 
     vehicle_columns = [c for c in _VEHICLE_COLUMNS if c in df.columns]
+    # PostalCode stays out: KEEP_POSTAL_CODE is locked False (see module comment).
     if KEEP_POSTAL_CODE and "PostalCode" in df.columns:
-        # keep as categorical feature only when Aldo locks keep
         if "PostalCode" not in vehicle_columns:
             vehicle_columns = vehicle_columns + ["PostalCode"]
     result = df.loc[:, vehicle_columns].copy()
     return result
+
+
+def drop_zero_price(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop rows with Price == 0 when DROP_ZERO_PRICE is set (locked).
+
+    Returns a new DataFrame. Other extreme-value policies are not applied here.
+    """
+    if not DROP_ZERO_PRICE or TARGET_COL not in df.columns:
+        return df.copy()
+    return df.loc[df[TARGET_COL] > 0].copy()
 
 
 # ---------------------------------------------------------------------------
