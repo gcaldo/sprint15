@@ -25,5 +25,4 @@ Designed helpers live in `src/rusty_bargain.py` (HtDP templates from the project
 
 ## Status notes
 
-- **PostalCode: dropped** (locked). **Price == 0 rows: removed** (locked).
-- Power policy and RegistrationYear bounds are still open — treat the comparison table as preliminary until those are locked.
+Locked preprocessing: drop PostalCode, remove `Price == 0`, leave Power as recorded, remove `RegistrationYear` outside 1960–2016.

@@ -87,17 +87,23 @@ KEEP_POSTAL_CODE = False
 # (~3.04%, 10,772 listings). A zero is not a usable market quote.
 DROP_ZERO_PRICE = True
 
-# OPEN — Power policy is NOT locked.
-# Zeros are ~11.35% of rows. Median-by-VehicleType imputation is viable
-# (every zero and every Power>500 maps to a type median, including "unknown"),
-# but it does not help LightGBM versus leaving zeros, and it only helps
-# Linear Regression after RegistrationYear extremes are also removed.
-# Do not apply impute / cap / remove until Aldo replies.
-POWER_POLICY = "pending"  # "leave" | "impute_median_by_vehicle_type" | "cap" | "remove"
+# LOCKED (Aldo, 2026-11-29): LEAVE Power (zeros and values >500 stay).
+# About 11.35% of rows have Power == 0. That zero is a useful missingness
+# split for trees and gradient boosting. Median Power by VehicleType can fill
+# every zero and every Power > 500, but that imputation slightly raises
+# LightGBM RMSE. Capping or removing those rows is not used. Linear Regression
+# becomes a usable sanity check because of the RegistrationYear window below,
+# not because Power is rewritten.
+POWER_POLICY = "leave"
 
-# OPEN — RegistrationYear. Recommendation (not locked): remove years outside
-# [1960, 2016]. Those extremes, not Power, are what make Linear Regression explode.
-REGISTRATION_YEAR_POLICY = "pending"
+# LOCKED (Aldo, 2026-11-29): REMOVE RegistrationYear outside [1960, 2016].
+# Every DateCrawled value falls in 2016, so a later registration year is
+# impossible and years such as 1000 or 9999 are unrealistic. This window is
+# what brings Linear Regression from a blown-up RMSE (~1e11 with raw years)
+# down to a few thousand, so LR can serve as the sanity check against boosting.
+REGISTRATION_YEAR_MIN = 1960
+REGISTRATION_YEAR_MAX = 2016
+REGISTRATION_YEAR_POLICY = "remove"
 
 
 @dataclass
@@ -228,11 +234,24 @@ def drop_non_vehicle(df: AgedFilledData) -> VehicleOnlyData:
 def drop_zero_price(df: pd.DataFrame) -> pd.DataFrame:
     """Drop rows with Price == 0 when DROP_ZERO_PRICE is set (locked).
 
-    Returns a new DataFrame. Other extreme-value policies are not applied here.
+    Returns a new DataFrame. Power is not modified here.
     """
     if not DROP_ZERO_PRICE or TARGET_COL not in df.columns:
         return df.copy()
     return df.loc[df[TARGET_COL] > 0].copy()
+
+
+def filter_registration_year(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop rows whose RegistrationYear falls outside the locked window.
+
+    When REGISTRATION_YEAR_POLICY is "remove", keep years in
+    [REGISTRATION_YEAR_MIN, REGISTRATION_YEAR_MAX] (1960–2016). Power is
+    left unchanged.
+    """
+    if REGISTRATION_YEAR_POLICY != "remove" or "RegistrationYear" not in df.columns:
+        return df.copy()
+    keep = df["RegistrationYear"].between(REGISTRATION_YEAR_MIN, REGISTRATION_YEAR_MAX)
+    return df.loc[keep].copy()
 
 
 # ---------------------------------------------------------------------------
