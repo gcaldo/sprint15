@@ -19,9 +19,9 @@ Download: https://code.s3.yandex.net/datasets/car_data.csv
 
 ## Run
 
-Open `notebooks/rusty_bargain.ipynb` with the `sprint15ML` kernel.
+Open `notebooks/rusty_bargain.ipynb` with the `sprint15ML` kernel. The notebook defines every helper itself and does not import a local module.
 
-Designed helpers live in `src/rusty_bargain.py` (HtDP templates from the project Design doc).
+`src/rusty_bargain.py` mirrors those helpers for local tests. The notebook does not depend on it.
 
 ## Status notes
 
