@@ -21,7 +21,7 @@ Download: https://code.s3.yandex.net/datasets/car_data.csv
 
 Open `notebooks/rusty_bargain.ipynb` with the `sprint15ML` kernel. The notebook defines every helper itself and does not import a local module.
 
-Spanish copy (same code, translated prose): `notebooks/rusty_bargain_es.ipynb`.
+Spanish copy is the core TripleTen submission: `notebooks/rusty_bargain_es.ipynb` (train-only 3-fold CV for Random Forest and LightGBM; §5.3 table generated from the executed summary). The English notebook is an earlier parallel copy.
 
 `src/rusty_bargain.py` mirrors those helpers for local tests. The notebook does not depend on it.
 
